@@ -113,8 +113,10 @@ export default function App() {
           <button
             className={css.button}
             type="button"
-            disabled={creation.isPending}
-            onClick={() => setIsFormOpen(true)}
+            aria-disabled={creation.isPending}
+            onClick={() => {
+              if (!creation.isPending) setIsFormOpen(true);
+            }}
           >
             Create note +
           </button>

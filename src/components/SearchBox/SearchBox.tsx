@@ -10,7 +10,7 @@ export default function SearchBox({ value, onChange }: SearchBoxProps) {
   return (
     <input
       className={css.input}
-      type="search"
+      type="text"
       placeholder="Search notes"
       aria-label="Search notes"
       value={value}

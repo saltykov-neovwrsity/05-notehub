@@ -28,8 +28,13 @@
   transition: background-color 0.2s ease;
 }
 
-.button:hover {
+.button:not([aria-disabled='true']):hover {
   background-color: #0b5ed7;
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .toolbarActions {
