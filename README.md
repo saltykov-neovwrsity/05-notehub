@@ -13,7 +13,7 @@ npm run dev
 
 ## Стек
 
-React, TypeScript, Vite, TanStack Query, Axios, Formik, Yup, React Paginate і use-debounce. Для стилів використано CSS Modules із [репозиторію GoIT](https://github.com/goitacademy/react-notehub-styles/tree/8ee4340/styles) і modern-normalize.
+React, TypeScript, Vite, TanStack Query, Axios, Formik, Yup, React Paginate і use-debounce. Для стилів використано CSS Modules із [гілки GoIT `hw-05`](https://github.com/goitacademy/react-notehub-styles/tree/hw-05) і modern-normalize.
 
 ## Перевірки
 
