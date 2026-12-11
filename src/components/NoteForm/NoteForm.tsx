@@ -1,11 +1,18 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ErrorMessage, Field, Form, Formik } from 'formik';
 import * as yup from 'yup';
+import {
+  createNote,
+  createNoteMutationKey,
+  notesQueryKey,
+} from '../../services/noteService';
 import { noteTags } from '../../types/note';
 import type { NewNote, NoteTag } from '../../types/note';
 import css from './NoteForm.module.css';
 
 interface NoteFormProps {
-  onSubmit: (values: NewNote) => Promise<void>;
+  token: string;
+  onCreated: () => void;
   onCancel: () => void;
 }
 
@@ -22,7 +29,21 @@ const validationSchema = yup.object({
   tag: yup.mixed<NoteTag>().oneOf(noteTags).required('Select a tag.'),
 });
 
-export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
+export default function NoteForm({
+  token,
+  onCreated,
+  onCancel,
+}: NoteFormProps) {
+  const queryClient = useQueryClient();
+  const creation = useMutation({
+    mutationKey: createNoteMutationKey,
+    mutationFn: (note: NewNote) => createNote(note, token),
+    onSuccess: () => {
+      onCreated();
+      return queryClient.invalidateQueries({ queryKey: notesQueryKey });
+    },
+  });
+
   return (
     <Formik<NewNote>
       initialValues={initialValues}
@@ -30,7 +51,7 @@ export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
       onSubmit={async (values, { setStatus }) => {
         setStatus(undefined);
         try {
-          await onSubmit({ ...values, title: values.title.trim() });
+          await creation.mutateAsync({ ...values, title: values.title.trim() });
         } catch {
           setStatus('Could not create the note. Try again.');
         }
@@ -42,6 +63,7 @@ export default function NoteForm({ onSubmit, onCancel }: NoteFormProps) {
             <label htmlFor="title">Title</label>
             <Field
               className={css.input}
+              type="text"
               name="title"
               id="title"
               aria-invalid={Boolean(touched.title && errors.title)}

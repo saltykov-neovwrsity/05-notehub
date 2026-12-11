@@ -1,14 +1,13 @@
 import { useCallback, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useDebouncedCallback } from 'use-debounce';
 import {
-  createNote,
-  deleteNote,
+  createNoteMutationKey,
   developmentToken,
   fetchNotes,
+  notesQueryKey,
 } from '../../services/noteService';
-import type { NewNote, Note } from '../../types/note';
 import AccessForm from '../AccessForm/AccessForm';
 import Modal from '../Modal/Modal';
 import NoteForm from '../NoteForm/NoteForm';
@@ -18,7 +17,6 @@ import SearchBox from '../SearchBox/SearchBox';
 import css from './App.module.css';
 
 const firstPage = { search: '', page: 1 };
-const notesKey = ['notes'] as const;
 const perPage = 12;
 
 export default function App() {
@@ -28,9 +26,11 @@ export default function App() {
   const [filters, setFilters] = useState(firstPage);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const { search, page } = filters;
+  const isCreating = useIsMutating({ mutationKey: createNoteMutationKey }) > 0;
+  const isMutatingNotes = useIsMutating({ mutationKey: notesQueryKey }) > 0;
 
   const notesQuery = useQuery({
-    queryKey: [...notesKey, search, page],
+    queryKey: [...notesQueryKey, search, page],
     queryFn: ({ signal }) =>
       fetchNotes({ page, perPage, search, signal }, token),
     enabled: Boolean(token),
@@ -58,21 +58,13 @@ export default function App() {
 
   const closeForm = useCallback(() => setIsFormOpen(false), []);
 
-  const creation = useMutation({
-    mutationFn: (note: NewNote) => createNote(note, token),
-    onSuccess: () => {
-      clearSearch();
-      closeForm();
-      return queryClient.invalidateQueries({ queryKey: notesKey });
-    },
-  });
+  const handleNoteCreated = () => {
+    clearSearch();
+    closeForm();
+  };
 
   const notes = notesQuery.data?.notes ?? [];
   const totalPages = notesQuery.data?.totalPages ?? 0;
-  const deletion = useMutation({
-    mutationFn: (id: Note['id']) => deleteNote(id, token),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: notesKey }),
-  });
 
   const lastPage = Math.max(totalPages, 1);
   if (
@@ -87,9 +79,7 @@ export default function App() {
     clearSearch();
     closeForm();
     setToken('');
-    queryClient.removeQueries({ queryKey: notesKey });
-    creation.reset();
-    deletion.reset();
+    queryClient.removeQueries({ queryKey: notesQueryKey });
   };
 
   if (!token) return <AccessForm onConnect={setToken} />;
@@ -113,9 +103,9 @@ export default function App() {
           <button
             className={css.button}
             type="button"
-            aria-disabled={creation.isPending}
+            aria-disabled={isCreating}
             onClick={() => {
-              if (!creation.isPending) setIsFormOpen(true);
+              if (!isCreating) setIsFormOpen(true);
             }}
           >
             Create note +
@@ -123,7 +113,7 @@ export default function App() {
           <button
             className={css.secondary}
             type="button"
-            disabled={creation.isPending || deletion.isPending}
+            disabled={isMutatingNotes}
             onClick={disconnect}
           >
             Disconnect
@@ -152,11 +142,6 @@ export default function App() {
             </button>
           </div>
         )}
-        {deletion.isError && (
-          <p className={css.status} role="alert">
-            Could not delete the note. Try again.
-          </p>
-        )}
         {notesQuery.isSuccess && notes.length === 0 && (
           <p className={css.status} role="status">
             {search ? 'No notes match your search.' : 'No notes yet.'}
@@ -165,19 +150,17 @@ export default function App() {
         {notes.length > 0 && (
           <NoteList
             notes={notes}
-            onDelete={deletion.mutate}
-            deletingId={deletion.isPending ? deletion.variables : undefined}
-            disableDelete={deletion.isPending || notesQuery.isPlaceholderData}
+            token={token}
+            isPlaceholderData={notesQuery.isPlaceholderData}
           />
         )}
       </main>
       {isFormOpen && (
         <Modal title="Create note" onClose={closeForm}>
           <NoteForm
+            token={token}
             onCancel={closeForm}
-            onSubmit={async (note) => {
-              await creation.mutateAsync(note);
-            }}
+            onCreated={handleNoteCreated}
           />
         </Modal>
       )}

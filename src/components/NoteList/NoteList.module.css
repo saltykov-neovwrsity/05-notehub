@@ -1,3 +1,8 @@
+.status {
+  padding: 16px 0;
+  text-align: center;
+}
+
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));

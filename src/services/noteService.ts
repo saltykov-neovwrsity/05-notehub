@@ -1,6 +1,10 @@
 import axios from 'axios';
 import type { NewNote, Note } from '../types/note';
 
+export const notesQueryKey = ['notes'] as const;
+export const createNoteMutationKey = [...notesQueryKey, 'create'] as const;
+export const deleteNoteMutationKey = [...notesQueryKey, 'delete'] as const;
+
 export interface FetchNotesResponse {
   notes: Note[];
   totalPages: number;
